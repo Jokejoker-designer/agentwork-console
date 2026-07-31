@@ -1,0 +1,42 @@
+﻿{
+  "version": 1,
+  "themePreset": "dark",
+  "uiDensity": "comfortable",
+  "startTab": "home",
+  "showRailTips": true,
+  "pollMs": 8000,
+  "pollErrorMs": 20000,
+  "eventsLimit": 200,
+  "pollEnabled": true,
+  "softOffline": true,
+  "folderProject": "",
+  "folderDesign": "",
+  "folderWorkspace": "",
+  "folderFlows": "",
+  "defaultAgent": "grok",
+  "defaultCharacter": "lead-orchestrator",
+  "flowDefaultTemplate": "tpl-simple-agent",
+  "flowDryDefault": true,
+  "obsLocalDefault": true,
+  "weights": {
+    "red": 90,
+    "purple": 75,
+    "blue": 60,
+    "hitl": 100,
+    "recon": 50,
+    "od": 55,
+    "governance": 80,
+    "riskThreshold": 70
+  },
+  "kpi": {
+    "crew": true,
+    "live": true,
+    "sess": true,
+    "events": true,
+    "tok": true,
+    "free": true
+  },
+  "homeFleet": true,
+  "homeTimeline": true,
+  "toastEnabled": true
+}

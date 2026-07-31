@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>AGENTWORK — Multi-Agent Workspace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    // DESIGN 1.1: Dark is default for ops
+    (function () {
+      try {
+        var t = localStorage.getItem("aw-theme");
+        if (!t) t = "dark";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <!-- LobeHub-style icon rail -->
+    <nav class="rail" aria-label="Chính">
+      <div class="rail-brand" title="AGENTWORK">AW</div>
+      <button type="button" class="rail-btn active" data-tab="home" title="Trang chủ">⌂<span class="rail-tip">Home</span></button>
+      <button type="button" class="rail-btn" data-tab="design" title="Open Design UI">🎨<span class="rail-tip">Design</span></button>
+      <button type="button" class="rail-btn" data-tab="flow" title="Flow builder (Langflow)">⬡<span class="rail-tip">Flow</span></button>
+      <button type="button" class="rail-btn" data-tab="agents" title="Đội agent">◈<span class="rail-tip">Agents</span><span class="rail-badge" id="badge-agents" hidden>0</span></button>
+      <button type="button" class="rail-btn" data-tab="chat" title="Chat nhiều session">💬<span class="rail-tip">Chat</span><span class="rail-badge" id="badge-chat" hidden>0</span></button>
+      <button type="button" class="rail-btn" data-tab="projects" title="Project rooms">▦<span class="rail-tip">Projects</span></button>
+      <button type="button" class="rail-btn" data-tab="library" title="Thư viện">⧉<span class="rail-tip">Lib</span></button>
+      <button type="button" class="rail-btn" data-tab="timeline" title="Timeline">▤<span class="rail-tip">Log</span></button>
+      <button type="button" class="rail-btn" data-tab="graph" title="Graph">◎<span class="rail-tip">Graph</span></button>
+      <button type="button" class="rail-btn" data-tab="tokens" title="Tokens">₮<span class="rail-tip">Token</span></button>
+      <button type="button" class="rail-btn" data-tab="obs" title="Observability">⌀<span class="rail-tip">Obs</span></button>
+      <button type="button" class="rail-btn" data-tab="workspace" title="Files / Terminal">⌘<span class="rail-tip">Files</span></button>
+      <button type="button" class="rail-btn" data-tab="stack" title="Hướng dẫn stack">☰<span class="rail-tip">Help</span></button>
+      <button type="button" class="rail-btn" data-tab="settings" title="Cài đặt / tùy biến">⚙<span class="rail-tip">Settings</span></button>
+      <div class="rail-spacer"></div>
+      <button type="button" class="rail-btn" id="btn-theme" title="Sáng / Tối · Settings">◐<span class="rail-tip">Theme</span></button>
+      <button type="button" class="rail-btn" id="btn-refresh" title="Làm mới">↻</button>
+    </nav>
+
+    <div class="stage">
+      <header class="top">
+        <div class="top-left">
+          <div class="product">AGENTWORK <span>Workspace</span></div>
+          <div class="subtitle" id="top-sub">Điều phối agent desktop · Claude · Codex · Grok (local)</div>
+        </div>
+        <div class="kpi-row metrics-bar" id="kpi-row">
+          <div class="kpi"><div class="label">Đội x16</div><div class="value" id="kpi-crew">—</div></div>
+          <div class="kpi kpi-state-run"><div class="label">Running</div><div class="value" id="kpi-live">—</div></div>
+          <div class="kpi"><div class="label">Session</div><div class="value" id="kpi-sess">—</div></div>
+          <div class="kpi"><div class="label">Events</div><div class="value" id="kpi-events">—</div></div>
+          <div class="kpi"><div class="label">Token</div><div class="value" id="kpi-tok">—</div></div>
+          <div class="kpi kpi-disk"><div class="label">E: free</div><div class="value" id="kpi-free">—</div>
+            <div class="disk-bar" id="kpi-disk-bar"><i id="kpi-disk-fill"></i></div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span class="conn-pill ok" id="conn-status" title="Trạng thái API">…</span>
+          <button type="button" class="btn sm" id="btn-cmdk" title="Command palette (Ctrl+K)">⌘K</button>
+          <button type="button" class="btn theme-toggle" id="btn-theme-top" title="Sáng/Tối · Settings">☾</button>
+          <button type="button" class="btn" id="btn-open-settings" title="Settings">⚙</button>
+          <button type="button" class="btn" id="btn-seed">Seed</button>
+          <button type="button" class="btn primary" id="btn-demo">+ Step</button>
+        </div>
+      </header>
+
+      <div class="status-bar" id="sum-line">Loading…</div>
+
+      <!-- HOME / CAO -->
+      <section class="view active" id="view-home">
+        <div class="home-grid">
+          <div class="panel home-card">
+            <div class="panel-h">Xin chào · Bắt đầu nhanh</div>
+            <div class="panel-b scroll home-card-body">
+              <p class="lede">Workspace <strong>local</strong> (không cloud). Giao diện học <strong>LobeHub</strong> — agent desktop là đồng đội. Thiết kế UI nhờ đội <strong>Open Design</strong>.</p>
+              <div class="quick-grid">
+                <button type="button" class="quick" data-go="design"><b>🎨 Studio thiết kế</b><span>14 agent Open Design hỗ trợ UI</span></button>
+                <button type="button" class="quick" data-go="flow"><b>⬡ Flow builder</b><span>Học Langflow · palette · playground</span></button>
+                <button type="button" class="quick" data-go="chat"><b>💬 Chat nhiều session</b><span>Claude · Codex · Grok cùng folder</span></button>
+                <button type="button" class="quick" data-go="projects"><b>▦ Phòng dự án</b><span>Chia sẻ kiến thức / lỗi / role</span></button>
+                <button type="button" class="quick" data-go="library"><b>⧉ Thư viện</b><span>Ảnh · docs · prompt · skill</span></button>
+                <button type="button" class="quick" data-go="settings"><b>⚙ Settings</b><span>Theme · poll · path · trọng số</span></button>
+              </div>
+              <div class="howto-box">
+                <h4>3 bước dùng hàng ngày</h4>
+                <ol>
+                  <li>Mở <strong>Project</strong> (folder D: hoặc E:) → phòng chung</li>
+                  <li>Tạo <strong>Chat</strong> với role (x16 hoặc Open Design)</li>
+                  <li>Mở Claude / Codex / Grok trên <strong>cùng folder</strong> — làm theo card role</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+          <div class="panel home-card">
+            <div class="panel-h">Agent desktop đang chạy</div>
+            <div class="panel-b scroll home-card-body" id="home-fleet"></div>
+          </div>
+          <div class="panel wide home-card">
+            <div class="panel-h">Hoạt động gần đây</div>
+            <div class="panel-b scroll home-card-body timeline" id="home-timeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FLOW BUILDER (Langflow-inspired) -->
+      <section class="view" id="view-flow">
+        <div class="flow-layout">
+          <aside class="panel flow-palette">
+            <div class="panel-h">Components
+              <button type="button" class="btn sm" id="btn-flow-reload-palette" title="Reload">↻</button>
+            </div>
+            <div class="panel-b form-stack flow-toolbar">
+              <label>Template / Flow
+                <select id="flow-select"><option value="">— chọn —</option></select>
+              </label>
+              <div class="btn-row">
+                <button type="button" class="btn sm" id="btn-flow-load">Mở</button>
+                <button type="button" class="btn sm primary" id="btn-flow-save">Lưu</button>
+                <button type="button" class="btn sm" id="btn-flow-new">Mới</button>
+              </div>
+              <input id="flow-name" placeholder="Tên flow" />
+            </div>
+            <div class="panel-b scroll" id="flow-palette-list">
+              <div class="empty">Đang tải palette…</div>
+            </div>
+          </aside>
+          <div class="panel flow-canvas-wrap">
+            <div class="panel-h">
+              <span>Workspace · <span id="flow-canvas-title">Flow</span></span>
+              <span class="btn-row">
+                <button type="button" class="btn sm" id="btn-flow-fit">Fit</button>
+                <button type="button" class="btn sm" id="btn-flow-clear">Xóa node</button>
+                <button type="button" class="btn sm primary" id="btn-flow-playground-open">Playground ▶</button>
+              </span>
+            </div>
+            <div id="flow-canvas" class="flow-canvas"></div>
+            <p class="flow-hint">Học <strong>Langflow</strong>: click component bên trái để thêm node · canvas kéo/zoom · Playground mô phỏng thứ tự (local, không cloud).</p>
+          </div>
+          <aside class="panel flow-play">
+            <div class="panel-h">Playground
+              <span class="pill" id="flow-play-status">idle</span>
+            </div>
+            <div class="panel-b form-stack">
+              <label>Prompt
+                <textarea id="flow-prompt" rows="3" placeholder="Nhập input như Chat Input của Langflow…"></textarea>
+              </label>
+              <label>Host agent
+                <select id="flow-host">
+                  <option value="grok">grok</option>
+                  <option value="claude">claude</option>
+                  <option value="codex">codex</option>
+                </select>
+              </label>
+              <label class="chk"><input type="checkbox" id="flow-dry" checked /> Dry-run (không spam Timeline)</label>
+              <div class="btn-row">
+                <button type="button" class="btn primary" id="btn-flow-run">▶ Run</button>
+                <button type="button" class="btn sm" id="btn-flow-spawn">Spawn chat role</button>
+              </div>
+            </div>
+            <div class="panel-b scroll" id="flow-play-log">
+              <div class="empty">Chọn template → Run Playground để xem các bước (topology order).</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- OPEN DESIGN STUDIO -->
+      <section class="view" id="view-design">
+        <div class="split-chat">
+          <aside class="panel">
+            <div class="panel-h">Open Design · 14 vai</div>
+            <div class="panel-b form-stack">
+              <label>Folder UI project
+                <input id="design-folder" value="D:\\open-design-main\\open-design-main" />
+              </label>
+              <label>Profile nhanh
+                <select id="design-profile">
+                  <option value="full_ui_pipeline">Full pipeline UI</option>
+                  <option value="dashboard_focus">Dashboard / admin</option>
+                  <option value="landing_focus">Landing / marketing</option>
+                </select>
+              </label>
+              <button type="button" class="btn primary" id="btn-design-spawn">Tạo session với role đang chọn</button>
+            </div>
+            <div class="panel-b scroll" id="design-crew-list"></div>
+          </aside>
+          <div class="panel">
+            <div class="panel-h"><span id="design-title">Chọn một agent thiết kế</span>
+              <span class="pill" id="design-auth"></span>
+            </div>
+            <div class="panel-b scroll" id="design-detail">
+              <div class="empty">
+                <p><strong>Open Design</strong> (local: D:\open-design-main) + skill <code>od-*</code>.</p>
+                <p>Chọn role bên trái → đọc card → bấm <b>Tạo session</b> → mở Claude/Codex/Grok cùng folder.</p>
+                <p>Loop: brief → hướng visual → DESIGN.md → prototype → phê bình → bàn giao.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AGENTS FLEET — DESIGN 1.1 density -->
+      <section class="view" id="view-agents">
+        <div class="agents-layout">
+          <aside class="panel agents-side">
+            <div class="panel-h">Agents
+              <input class="filter-input" id="agent-search" placeholder="Search…" />
+            </div>
+            <div class="filter-chips" id="agent-filters">
+              <button type="button" class="chip active" data-filter="all">All</button>
+              <button type="button" class="chip" data-filter="running">Running</button>
+              <button type="button" class="chip" data-filter="hitl">HITL</button>
+              <button type="button" class="chip" data-filter="error">Error</button>
+              <button type="button" class="chip" data-filter="idle">Idle</button>
+            </div>
+            <div class="panel-b scroll" id="crew-list"></div>
+          </aside>
+          <div class="panel">
+            <div class="panel-h">Host processes <span class="pill" id="proc-count"></span></div>
+            <div class="panel-b scroll">
+              <table class="data dense" id="tbl-procs">
+                <thead><tr><th></th><th>Kind</th><th>PID</th><th>Name</th><th class="num">MB</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel inspector" id="detail-wrap">
+            <div class="panel-h">Inspector</div>
+            <div class="panel-b scroll" id="detail">
+              <div class="empty-state">
+                <div class="es-icon">◈</div>
+                <div class="es-title">Chọn một character</div>
+                <div class="es-desc">Card authority · team · last activity</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAT -->
+      <section class="view" id="view-chat">
+        <div class="split-chat">
+          <aside class="panel">
+            <div class="panel-h">Sessions
+              <span class="btn-row">
+                <button type="button" class="btn sm" id="btn-chat-sync" title="Grok/Claude CLI → dashboard">↻ Sync CLI</button>
+                <button type="button" class="btn primary sm" id="btn-chat-new">+ New</button>
+              </span>
+            </div>
+            <div class="panel-b form-stack">
+              <label>Folder (shared room)<input id="chat-folder" value="D:\\AI__TRUSTLAYER" /></label>
+              <label>Role (x16 / Open Design)
+                <select id="chat-character">
+                  <optgroup label="TrustLayer x16">
+                    <option value="lead-orchestrator">lead-orchestrator</option>
+                    <option value="cartographer">cartographer</option>
+                    <option value="red-team-source-auditor">red-team-source-auditor</option>
+                    <option value="blue-team-p0-remediator">blue-team-p0-remediator</option>
+                    <option value="memory-curator">memory-curator</option>
+                  </optgroup>
+                  <optgroup label="Open Design UI">
+                    <option value="ui-orchestrator">ui-orchestrator</option>
+                    <option value="ui-brief-writer">ui-brief-writer</option>
+                    <option value="ui-web-prototype">ui-web-prototype</option>
+                    <option value="ui-app-dashboard">ui-app-dashboard</option>
+                    <option value="ui-visual-critic">ui-visual-critic</option>
+                    <option value="ui-a11y-auditor">ui-a11y-auditor</option>
+                    <option value="ui-frontend-handoff">ui-frontend-handoff</option>
+                  </optgroup>
+                </select>
+              </label>
+            </div>
+            <div class="panel-b scroll" id="chat-session-list"></div>
+          </aside>
+          <div class="panel chat-stage">
+            <div class="panel-h">
+              <span id="chat-title">Select session</span>
+              <span class="pill" id="chat-meta"></span>
+              <span class="btn-row">
+                <button type="button" class="btn sm" id="btn-chat-canvas" title="Multi-agent canvas (CopilotKit-inspired)">Canvas</button>
+                <button type="button" class="btn sm primary" id="btn-chat-fullhub" title="Nạp crew, room, thư viện — mở toàn bộ hệ thống">Mở toàn bộ hệ thống</button>
+              </span>
+            </div>
+            <!-- Multi-agent canvas roster (CopilotKit open-multi-agent-canvas UX, local) -->
+            <div class="ma-canvas" id="ma-canvas">
+              <div class="ma-canvas-h">
+                <span>Multi-Agent Canvas</span>
+                <span class="ma-hint">Học từ CopilotKit · chạy local (không Copilot Cloud)</span>
+              </div>
+              <div class="ma-roster" id="ma-roster"></div>
+            </div>
+            <div class="chat-cmd-bar" id="chat-cmd-bar">
+              <button type="button" class="cmd-chip" data-cmd="/help">/help</button>
+              <button type="button" class="cmd-chip" data-cmd="/status">/status</button>
+              <button type="button" class="cmd-chip" data-cmd="/bootstrap">/bootstrap</button>
+              <button type="button" class="cmd-chip" data-cmd="/crew">/crew</button>
+              <button type="button" class="cmd-chip" data-cmd="/room">/room</button>
+              <button type="button" class="cmd-chip" data-cmd="/lib">/lib</button>
+              <button type="button" class="cmd-chip" data-cmd="/flow list">/flow list</button>
+              <button type="button" class="cmd-chip" data-cmd="/plan Improve multi-agent hub">/plan</button>
+              <button type="button" class="cmd-chip" data-cmd="/sync-cli">/sync-cli</button>
+              <button type="button" class="cmd-chip" data-cmd="/canvas">/canvas</button>
+            </div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-compose">
+              <select id="chat-role" title="Bạn hỏi agent; các chế độ khác chỉ ghi log">
+                <option value="user" selected>Bạn (hỏi agent)</option>
+                <option value="assistant">Agent (chỉ ghi)</option>
+                <option value="system">Hệ thống (chỉ ghi)</option>
+              </select>
+              <select id="chat-agent" title="Agent trả lời"><option value="grok">Grok</option><option value="claude">Claude</option><option value="codex">Codex</option><option value="human">Bạn</option></select>
+              <label class="chk chat-auto-lbl" title="Tự gọi agent trả lời khi bạn gửi tin">
+                <input type="checkbox" id="chat-auto-reply" checked /> Tự trả lời
+              </label>
+              <textarea id="chat-input" rows="2" placeholder="Nhập tin nhắn hoặc /help · Enter gửi · Shift+Enter xuống dòng"></textarea>
+              <button type="button" class="btn primary" id="btn-chat-send">Gửi</button>
+            </div>
+            <div class="chat-collab-bar">
+              <button type="button" class="btn sm" id="btn-share-error">Chia sẻ lỗi</button>
+              <button type="button" class="btn sm" id="btn-share-lesson">Chia sẻ bài học</button>
+              <button type="button" class="btn sm" id="btn-share-knowledge">Chia sẻ kiến thức</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROJECTS -->
+      <section class="view" id="view-projects">
+        <div class="split-chat">
+          <aside class="panel">
+            <div class="panel-h">Projects <button type="button" class="btn primary sm" id="btn-proj-new">+ Room</button></div>
+            <div class="panel-b form-stack">
+              <label>Folder<input id="proj-folder" value="D:\\AI__TRUSTLAYER" /></label>
+              <label>Title<input id="proj-title" placeholder="optional" /></label>
+            </div>
+            <div class="panel-b scroll" id="proj-list"></div>
+          </aside>
+          <div class="panel">
+            <div class="panel-h">
+              <span id="proj-title-bar">Select project</span>
+              <span>
+                <button type="button" class="btn sm" id="btn-proj-sync">Sync</button>
+                <button type="button" class="btn sm primary" id="btn-proj-spawn">+ Session</button>
+              </span>
+            </div>
+            <div class="panel-b scroll" id="proj-detail"><div class="empty">Project room = shared knowledge · errors · roles · tasks</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIBRARY — 3-column tidy layout -->
+      <section class="view" id="view-library">
+        <div class="lib-layout">
+          <aside class="panel lib-nav">
+            <div class="panel-h">
+              <span>Hệ thống</span>
+              <button type="button" class="btn sm" id="btn-lib-refresh" title="Làm mới">↻</button>
+            </div>
+            <div class="lib-nav-body">
+              <div class="lib-systems scroll" id="lib-systems">
+                <div class="empty-state soft">
+                  <div class="es-icon">⧉</div>
+                  <div class="es-title">Đang tải…</div>
+                  <div class="es-desc">Danh sách system library</div>
+                </div>
+              </div>
+              <div class="lib-section">
+                <div class="lib-section-label">Loại</div>
+                <div class="lib-buckets">
+                  <button type="button" class="bucket-btn active" data-bucket="documents"><span>📄 Documents</span><span class="b-count" data-c="documents">0</span></button>
+                  <button type="button" class="bucket-btn" data-bucket="images"><span>🖼 Images</span><span class="b-count" data-c="images">0</span></button>
+                  <button type="button" class="bucket-btn" data-bucket="prompts"><span>✎ Prompts</span><span class="b-count" data-c="prompts">0</span></button>
+                  <button type="button" class="bucket-btn" data-bucket="skills"><span>⚙ Skills</span><span class="b-count" data-c="skills">0</span></button>
+                </div>
+              </div>
+              <div class="lib-section lib-upload-section">
+                <div class="lib-section-label">Upload</div>
+                <div class="form-stack lib-upload">
+                  <input type="file" id="lib-file" multiple hidden />
+                  <input type="file" id="lib-folder" webkitdirectory directory multiple hidden />
+                  <div class="btn-row">
+                    <button type="button" class="btn primary sm" id="btn-lib-pick-files">+ File</button>
+                    <button type="button" class="btn sm" id="btn-lib-pick-folder">+ Folder</button>
+                  </div>
+                  <div class="crew-meta" id="lib-upload-hint">Chọn file/folder — upload ngay.</div>
+                  <div class="crew-meta" id="lib-upload-status"></div>
+                  <input id="lib-title" type="hidden" value="" />
+                  <input id="lib-tags" type="hidden" value="" />
+                  <input id="lib-note" type="hidden" value="" />
+                  <button type="button" class="btn sm" id="btn-lib-upload" hidden>Upload file</button>
+                  <button type="button" class="btn sm" id="btn-lib-upload-folder" hidden>Upload folder</button>
+                  <div class="btn-row">
+                    <button type="button" class="btn sm" id="btn-lib-index-skills">Index skills</button>
+                    <button type="button" class="btn sm" id="btn-lib-index-prompts">Index prompts</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+          <div class="panel lib-stage">
+            <div class="panel-h">
+              <span id="lib-head">Chọn hệ thống bên trái</span>
+              <span class="pill" id="lib-count">0</span>
+            </div>
+            <div class="lib-grid" id="lib-grid">
+              <div class="empty-state soft" style="grid-column:1/-1">
+                <div class="es-icon">📂</div>
+                <div class="es-title">Chưa chọn hệ thống</div>
+                <div class="es-desc">Chọn system bên trái để xem tài liệu / ảnh / prompt / skill</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel lib-preview-pane">
+            <div class="panel-h">Xem trước</div>
+            <div class="panel-b scroll lib-preview" id="lib-preview">
+              <div class="empty-state soft">
+                <div class="es-icon">⧉</div>
+                <div class="es-title">Chưa chọn mục</div>
+                <div class="es-desc">Bấm một thẻ ở giữa để xem trước — không phải lỗi</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TIMELINE -->
+      <section class="view" id="view-timeline">
+        <div class="split-side">
+          <div class="panel">
+            <div class="panel-h">Filters</div>
+            <div class="panel-b form-stack">
+              <label>Kind<select id="filter-kind"><option value="">All</option></select></label>
+              <label>Agent<select id="filter-agent"><option value="">All</option></select></label>
+            </div>
+          </div>
+          <div class="panel wide">
+            <div class="panel-h">Steps / Commands</div>
+            <div class="panel-b scroll timeline" id="timeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRAPH -->
+      <section class="view" id="view-graph">
+        <div class="panel fill">
+          <div class="panel-h">Knowledge graph <button type="button" class="btn sm" id="btn-graph-reload">Reload</button></div>
+          <div id="graph-network"></div>
+        </div>
+      </section>
+
+      <!-- TOKENS -->
+      <section class="view" id="view-tokens">
+        <div class="split-2">
+          <div class="panel">
+            <div class="panel-h">Summary</div>
+            <div class="panel-b" id="tok-summary"></div>
+            <div class="panel-h">Log usage</div>
+            <div class="panel-b form-grid">
+              <label>Agent<input id="tok-agent" value="grok" /></label>
+              <label>Model<input id="tok-model" /></label>
+              <label>In<input id="tok-in" type="number" value="0" /></label>
+              <label>Out<input id="tok-out" type="number" value="0" /></label>
+              <label>Cost<input id="tok-cost" type="number" step="0.0001" value="0" /></label>
+              <label>Note<input id="tok-note" /></label>
+              <button type="button" class="btn primary" id="btn-tok-add">Add</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h">Ledger</div>
+            <div class="panel-b scroll">
+              <table class="data" id="tbl-tokens"><thead><tr><th>Time</th><th>Agent</th><th>Model</th><th>In</th><th>Out</th><th>$</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OBS -->
+      <section class="view" id="view-obs">
+        <div class="split-2">
+          <div class="panel">
+            <div class="panel-h">Langfuse bridge
+              <span><button type="button" class="btn sm" id="btn-obs-local">local</button>
+              <button type="button" class="btn sm" id="btn-obs-remote">langfuse</button></span>
+            </div>
+            <div class="panel-b scroll" id="obs-status"></div>
+            <div class="panel-h">Record generation</div>
+            <div class="panel-b form-grid">
+              <label>Agent<input id="obs-agent" value="grok" /></label>
+              <label>Model<input id="obs-model" /></label>
+              <label>Name<input id="obs-name" value="generation" /></label>
+              <label>In<input id="obs-in" type="number" value="0" /></label>
+              <label>Out<input id="obs-out" type="number" value="0" /></label>
+              <label>Cost<input id="obs-cost" type="number" step="0.0001" value="0" /></label>
+              <label class="span2">Input<input id="obs-input" /></label>
+              <label class="span2">Output<input id="obs-output" /></label>
+              <button type="button" class="btn primary" id="btn-obs-log">Record</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h">Traces <button type="button" class="btn sm" id="btn-obs-refresh">↻</button></div>
+            <div class="panel-b scroll" id="obs-traces"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORKSPACE -->
+      <section class="view" id="view-workspace">
+        <div class="ws-grid">
+          <div class="panel">
+            <div class="panel-h">Files (E:\)
+              <span class="btn-row">
+                <button type="button" class="btn sm" id="btn-ws-upload-files" title="Upload files vào thư mục hiện tại">↑ Files</button>
+                <button type="button" class="btn sm primary" id="btn-ws-upload-folder" title="Upload cả folder (giữ cây)">↑ Folder</button>
+              </span>
+            </div>
+            <div class="ws-path"><input id="ws-path" value="E:\\" /><button type="button" class="btn sm" id="btn-ws-go">Go</button><button type="button" class="btn sm" id="btn-ws-up">Up</button></div>
+            <input type="file" id="ws-file-input" multiple hidden />
+            <input type="file" id="ws-folder-input" webkitdirectory directory multiple hidden />
+            <div class="crew-meta" id="ws-upload-status" style="padding:4px 8px"></div>
+            <div class="panel-b scroll" id="ws-files"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h">Preview</div>
+            <div class="panel-b scroll" id="ws-preview"><div class="empty">Select file</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h">Terminal</div>
+            <div class="term-bar"><input id="term-cmd" placeholder="status | crew | health | dir E:\agents" /><button type="button" class="btn primary sm" id="btn-term-run">Run</button></div>
+            <pre class="term-out" id="term-out"></pre>
+          </div>
+          <div class="panel">
+            <div class="panel-h">Links <span class="pill" title="Ô phía dưới = xem nhanh trang local">preview</span></div>
+            <div class="panel-b scroll" id="ws-browser"></div>
+            <div class="ws-embed-wrap">
+              <div class="ws-embed-placeholder" id="ws-embed-ph">
+                <strong>Xem nhanh liên kết</strong>
+                <span>Bấm một link local (127.0.0.1) ở trên để hiện tại đây.<br/>Không phải lỗi — chỉ trống khi chưa chọn.</span>
+              </div>
+              <iframe id="ws-iframe" class="is-empty" title="Xem nhanh liên kết" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STACK -->
+      <section class="view" id="view-stack">
+        <div class="panel fill">
+          <div class="panel-h">Stack · LobeHub lessons · repos</div>
+          <div class="panel-b scroll" id="stack-body"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS — all customizations live here -->
+      <section class="view" id="view-settings">
+        <div class="settings-layout">
+          <aside class="panel settings-nav">
+            <div class="panel-h">Cài đặt</div>
+            <div class="panel-b scroll">
+              <button type="button" class="set-nav active" data-set="appearance">Giao diện</button>
+              <button type="button" class="set-nav" data-set="connection">Kết nối / Poll</button>
+              <button type="button" class="set-nav" data-set="paths">Đường dẫn mặc định</button>
+              <button type="button" class="set-nav" data-set="agents">Agent / Flow</button>
+              <button type="button" class="set-nav" data-set="weights">Trọng số / ưu tiên</button>
+              <button type="button" class="set-nav" data-set="display">Hiển thị KPI</button>
+              <button type="button" class="set-nav" data-set="notify">Thông báo</button>
+              <button type="button" class="set-nav" data-set="data">Lưu / Reset / Hub</button>
+            </div>
+            <div class="panel-b form-stack">
+              <button type="button" class="btn primary" id="btn-settings-save">Lưu tất cả</button>
+              <button type="button" class="btn sm" id="btn-settings-export">Export JSON</button>
+              <button type="button" class="btn sm" id="btn-settings-import">Import JSON</button>
+              <button type="button" class="btn sm" id="btn-settings-reset">Reset mặc định</button>
+            </div>
+          </aside>
+          <div class="panel settings-main">
+            <div class="panel-h"><span id="settings-section-title">Giao diện</span>
+              <span class="pill" id="settings-dirty">đã lưu</span>
+            </div>
+            <div class="panel-b scroll settings-body">
+
+              <!-- APPEARANCE -->
+              <div class="set-section active" id="set-appearance">
+                <h3>Theme & màu</h3>
+                <p class="set-desc">Toàn bộ giao diện tùy biến (trước đây rải theme panel). Lưu trong Settings.</p>
+                <div class="form-grid set-grid">
+                  <label>Preset
+                    <select id="theme-preset">
+                      <option value="light">Sáng · Biển / Lá</option>
+                      <option value="ocean">Ocean Pro</option>
+                      <option value="forest">Forest Soft</option>
+                      <option value="slate">Slate Clean</option>
+                      <option value="dark">Tối · Ops</option>
+                      <option value="midnight">Midnight Blue</option>
+                      <option value="custom">Tùy chỉnh…</option>
+                    </select>
+                  </label>
+                  <label>Mật độ UI
+                    <select id="set-ui-density">
+                      <option value="comfortable">Thoáng (mặc định)</option>
+                      <option value="compact">Gọn</option>
+                    </select>
+                  </label>
+                  <label>Tab khởi động
+                    <select id="set-start-tab">
+                      <option value="home">Home</option>
+                      <option value="flow">Flow</option>
+                      <option value="chat">Chat</option>
+                      <option value="design">Design</option>
+                      <option value="projects">Projects</option>
+                      <option value="agents">Agents</option>
+                      <option value="timeline">Timeline</option>
+                      <option value="settings">Settings</option>
+                    </select>
+                  </label>
+                  <label class="chk span2"><input type="checkbox" id="set-show-rail-tips" checked /> Hiện tooltip rail</label>
+                </div>
+                <div class="theme-custom open" id="theme-custom">
+                  <h4>Màu custom (khi preset = Tùy chỉnh)</h4>
+                  <label>Nền sáng/tối
+                    <select id="c-mode"><option value="light">Light base</option><option value="dark">Dark base</option></select>
+                  </label>
+                  <div class="theme-swatches">
+                    <label>Primary <input type="color" id="c-primary" value="#0284c7" /></label>
+                    <label>Soft <input type="color" id="c-soft" value="#0ea5e9" /></label>
+                    <label>Xanh lá <input type="color" id="c-ok" value="#059669" /></label>
+                    <label>Nền <input type="color" id="c-bg" value="#f1f5f9" /></label>
+                    <label>Panel <input type="color" id="c-panel" value="#ffffff" /></label>
+                    <label>Chữ <input type="color" id="c-text" value="#0f172a" /></label>
+                    <label>Rail <input type="color" id="c-rail" value="#0c4a6e" /></label>
+                  </div>
+                  <button type="button" class="btn primary sm" id="btn-theme-apply">Áp dụng màu ngay</button>
+                </div>
+              </div>
+
+              <!-- CONNECTION -->
+              <div class="set-section" id="set-connection">
+                <h3>Kết nối & làm mới</h3>
+                <p class="set-desc">Poll API, timeout, hành vi khi offline — không còn hard-code trong JS.</p>
+                <div class="form-grid set-grid">
+                  <label>Poll online (ms)
+                    <input type="number" id="set-poll-ms" min="2000" max="120000" step="500" value="8000" />
+                  </label>
+                  <label>Poll offline (ms)
+                    <input type="number" id="set-poll-error-ms" min="5000" max="180000" step="1000" value="20000" />
+                  </label>
+                  <label>Giới hạn events / lần
+                    <input type="number" id="set-events-limit" min="50" max="500" step="10" value="200" />
+                  </label>
+                  <label class="chk span2"><input type="checkbox" id="set-poll-enabled" checked /> Bật auto-refresh nền</label>
+                  <label class="chk span2"><input type="checkbox" id="set-soft-offline" checked /> Soft offline (không spam “Failed to fetch”)</label>
+                </div>
+              </div>
+
+              <!-- PATHS -->
+              <div class="set-section" id="set-paths">
+                <h3>Đường dẫn mặc định</h3>
+                <p class="set-desc">Folder dùng cho Chat, Design, Project, Workspace, Flow spawn.</p>
+                <div class="form-stack">
+                  <label>Project / Chat room
+                    <input id="set-folder-project" value="D:\\AI__TRUSTLAYER" />
+                  </label>
+                  <label>Open Design source
+                    <input id="set-folder-design" value="D:\\open-design-main\\open-design-main" />
+                  </label>
+                  <label>Workspace root (Files)
+                    <input id="set-folder-workspace" value="E:\\" />
+                  </label>
+                  <label>Flows directory (hiển thị)
+                    <input id="set-folder-flows" value="E:\\agents\\workflows\\flows" readonly />
+                  </label>
+                </div>
+              </div>
+
+              <!-- AGENTS / FLOW -->
+              <div class="set-section" id="set-agents">
+                <h3>Agent desktop & Flow</h3>
+                <div class="form-grid set-grid">
+                  <label>Host agent mặc định
+                    <select id="set-default-agent">
+                      <option value="grok">grok</option>
+                      <option value="claude">claude</option>
+                      <option value="codex">codex</option>
+                    </select>
+                  </label>
+                  <label>Character mặc định (x16)
+                    <input id="set-default-character" value="lead-orchestrator" />
+                  </label>
+                  <label>Flow template khi mở tab
+                    <select id="set-flow-default-template">
+                      <option value="tpl-simple-agent">Simple Agent</option>
+                      <option value="tpl-audit-x16">Audit x16</option>
+                      <option value="tpl-ui-design-od">UI Design OD</option>
+                      <option value="">Không tự mở</option>
+                    </select>
+                  </label>
+                  <label class="chk span2"><input type="checkbox" id="set-flow-dry-default" checked /> Flow Playground dry-run mặc định</label>
+                  <label class="chk span2"><input type="checkbox" id="set-obs-local-default" checked /> Observability ưu tiên local (không bắt Langfuse)</label>
+                </div>
+              </div>
+
+              <!-- WEIGHTS -->
+              <div class="set-section" id="set-weights">
+                <h3>Trọng số & ưu tiên</h3>
+                <p class="set-desc">Dùng khi sắp xếp / highlight agent, risk, và phase. 0–100. Ảnh hưởng hiển thị & gợi ý (không auto-patch code).</p>
+                <div class="form-grid set-grid">
+                  <label>Red (findings)
+                    <input type="number" id="set-w-red" min="0" max="100" value="90" />
+                  </label>
+                  <label>Purple (triage)
+                    <input type="number" id="set-w-purple" min="0" max="100" value="75" />
+                  </label>
+                  <label>Blue (fix)
+                    <input type="number" id="set-w-blue" min="0" max="100" value="60" />
+                  </label>
+                  <label>HITL / human
+                    <input type="number" id="set-w-hitl" min="0" max="100" value="100" />
+                  </label>
+                  <label>Recon / map
+                    <input type="number" id="set-w-recon" min="0" max="100" value="50" />
+                  </label>
+                  <label>Open Design UI
+                    <input type="number" id="set-w-od" min="0" max="100" value="55" />
+                  </label>
+                  <label>Governance / gate
+                    <input type="number" id="set-w-gov" min="0" max="100" value="80" />
+                  </label>
+                  <label>Ngưỡng highlight risk
+                    <input type="number" id="set-w-risk-threshold" min="0" max="100" value="70" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- DISPLAY -->
+              <div class="set-section" id="set-display">
+                <h3>KPI & layout</h3>
+                <div class="form-grid set-grid">
+                  <label class="chk"><input type="checkbox" id="set-kpi-crew" checked /> KPI Đội x16</label>
+                  <label class="chk"><input type="checkbox" id="set-kpi-live" checked /> KPI Đang chạy</label>
+                  <label class="chk"><input type="checkbox" id="set-kpi-sess" checked /> KPI Session</label>
+                  <label class="chk"><input type="checkbox" id="set-kpi-events" checked /> KPI Sự kiện</label>
+                  <label class="chk"><input type="checkbox" id="set-kpi-tok" checked /> KPI Token</label>
+                  <label class="chk"><input type="checkbox" id="set-kpi-free" checked /> KPI E: trống</label>
+                  <label class="chk span2"><input type="checkbox" id="set-home-fleet" checked /> Home: hiện fleet process</label>
+                  <label class="chk span2"><input type="checkbox" id="set-home-timeline" checked /> Home: hiện hoạt động gần đây</label>
+                </div>
+              </div>
+
+              <!-- NOTIFY -->
+              <div class="set-section" id="set-notify">
+                <h3>Thông báo (toast)</h3>
+                <div class="form-grid set-grid">
+                  <label class="chk span2"><input type="checkbox" id="set-toast-enabled" checked /> Bật toast</label>
+                  <label>Throttle toast (ms)
+                    <input type="number" id="set-toast-throttle" min="0" max="30000" step="500" value="4000" />
+                  </label>
+                  <label>Thời gian hiện (ms)
+                    <input type="number" id="set-toast-ms" min="800" max="15000" step="100" value="2800" />
+                  </label>
+                  <label>Offline toast tối thiểu (ms)
+                    <input type="number" id="set-offline-toast-ms" min="10000" max="300000" step="5000" value="60000" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- DATA -->
+              <div class="set-section" id="set-data">
+                <h3>Lưu trữ & đồng bộ hub</h3>
+                <p class="set-desc">Trình duyệt: <code>localStorage aw-settings</code>. Hub (tuỳ chọn): <code>E:\agents\console\user-settings.json</code>.</p>
+                <div class="form-stack">
+                  <label class="chk"><input type="checkbox" id="set-sync-hub" /> Đồng bộ settings lên hub khi Lưu</label>
+                  <label class="chk"><input type="checkbox" id="set-load-hub-on-start" /> Ưu tiên load settings từ hub khi mở Console</label>
+                  <div class="btn-row">
+                    <button type="button" class="btn sm primary" id="btn-settings-push-hub">Đẩy lên hub</button>
+                    <button type="button" class="btn sm" id="btn-settings-pull-hub">Kéo từ hub</button>
+                  </div>
+                  <pre class="set-preview" id="settings-json-preview">{}</pre>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="settings-import-file" accept="application/json,.json" hidden />
+  <!-- Command Palette DESIGN 1.1 -->
+  <div class="cmdk" id="cmdk" hidden>
+    <div class="cmdk-backdrop" id="cmdk-backdrop"></div>
+    <div class="cmdk-panel" role="dialog" aria-label="Command palette">
+      <input id="cmdk-input" type="search" placeholder="Type a command… (Ctrl+K)" autocomplete="off" />
+      <div class="cmdk-list" id="cmdk-list"></div>
+      <div class="cmdk-hint">↑↓ navigate · Enter run · Esc close</div>
+    </div>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
