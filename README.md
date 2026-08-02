@@ -1,4 +1,4 @@
-﻿# Agentwork Console
+# Agentwork Console
 
 Local multi-agent **ops workspace** UI (FastAPI + static SPA) for the [AGENTWORK](https://github.com/Jokejoker-designer) hub.
 
@@ -107,3 +107,11 @@ Apache-2.0 (or as declared by the owner of this repository).
 ## Author
 
 [@Jokejoker-designer](https://github.com/Jokejoker-designer)
+
+## Design — Console v3
+
+Detailed UX/UI layout specification (dark ops, rail + topbar + KPI + 14 tabs):
+
+- [docs/UX-UI-SPEC-v3.md](docs/UX-UI-SPEC-v3.md)
+
+The shipped GitHub tree is currently the FastAPI + static **ops console** (v2-compatible backend). The v3 React+Tailwind shell is specified in that doc for handoff / next rebuild.
